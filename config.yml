@@ -1,0 +1,47 @@
+paths:
+  pdf_dir: database/pdf
+  chunks_dir: database/chunks
+  index_dir: database/index
+  models_dir: models
+  docling_models_dir: models/docling
+
+embedder:
+  text_model_name: bge-m3
+  batch_size: 32
+  embedding_dim: 1024
+  image_model_name: Qwen/Qwen3-VL-Embedding-8B
+  image_embedding_dim: 4096
+
+chunker:
+  chunk_size: 2000
+  overlap_sentences: 2
+  min_chunk_size: 200
+  prepend_header: true
+
+retriever:
+  top_k: 5
+  top_k_fig: 2
+  figure_alpha: 0.8
+  figure_beta: 0.5
+  # 混合检索：FTS5 BM25 + FAISS 向量
+  hybrid_enabled: false
+  hybrid_fusion_method: rrf     # rrf | dbsf
+  hybrid_fts_top_k: 20          # FTS5 候选数
+  hybrid_rrf_k: 60              # RRF 平滑参数
+
+reranker:
+  enabled: true
+  model_name: bge-reranker-base
+  candidate_k: 20   # 粗排候选数，rerank 后截取 retriever.top_k
+  decompose_top_k: 10   # decompose 模式 BGE 精排后最终保留的 text chunk 数
+
+guardrails:
+  min_results: 1
+  min_top1_score: 0.35
+  min_total_chars: 180
+
+caption_model:
+  model_dir: models/Qwen/Qwen3-VL-8B-Instruct
+  model_name: Qwen3-VL-8B-Instruct
+  # LoRA 微调的 Adapter 路径, 打开以启用微调后的模型
+  # adapter_path: models/Qwen/Qwen3-VL-8B-Instruct-LoRA-RetrievalCaption-v5-best-ckpt1000

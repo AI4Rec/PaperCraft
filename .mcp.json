@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "papercraft": {
+      "command": "python",
+      "args": ["-m", "src.mcp_server"],
+      "cwd": ".",
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "PAPERCRAFT_WORKSPACE": "."
+      }
+    }
+  }
+}

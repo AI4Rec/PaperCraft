@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaperCraft</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ansi_up@4/ansi_up.js"></script>
+</head>
+
+<body class="h-full antialiased" x-data="app()" x-cloak :class="hasOpenOverlay() ? 'overflow-hidden' : ''" @keydown.escape.window="closeOverlays()">
+  <div class="app-shell min-h-full px-3 py-3 md:px-4 md:py-4 lg:px-5 lg:py-5">
+    <div class="flex min-h-[calc(100vh-1.5rem)] gap-4 lg:min-h-[calc(100vh-2.5rem)]">
+      <aside class="lg:sticky lg:top-5 lg:h-[calc(100vh-2.5rem)] lg:w-[290px] lg:flex-shrink-0 xl:w-[308px]">
+        <div class="sidebar-panel flex h-full flex-col rounded-[30px] p-4 md:p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--muted-soft)]">PaperCraft</div>
+              <div class="display-font mt-2 text-2xl font-semibold leading-tight text-[var(--text)]">Research Workspace</div>
+            </div>
+            <button
+              class="rounded-2xl border p-2 transition-all duration-200"
+              :class="debugMode
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-deep)]'
+                : 'border-[var(--line)] bg-white/50 text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--text)]'"
+              @click="toggleDebugMode()"
+              title="Debug Console"
+            >
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3M3.75 21h16.5a1.5 1.5 0 001.5-1.5V5.25a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v14.25a1.5 1.5 0 001.5 1.5z" />
+              </svg>
+            </button>
+          </div>
+
+          <p class="mt-4 text-xs text-[var(--muted-soft)]">
+            POWERED BY
+          </p>
+          <p class="mt-1.5 text-xs text-[var(--muted-soft)]">
+            <span class="transition-colors">Local publishable workspace</span>
+          </p>
+
+          <div class="mt-6 space-y-2.5">
+            <button
+              class="nav-link w-full rounded-[24px] p-4 text-left"
+              :class="tab === 'workbench' ? 'nav-link-active' : ''"
+              @click="switchTab('workbench')"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-semibold">Workbench</div>
+                  <div class="mt-1 text-xs leading-6 text-[var(--muted)]">Draft editor + evidence research</div>
+                </div>
+                <svg class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                </svg>
+              </div>
+            </button>
+
+            <button
+              class="nav-link w-full rounded-[24px] p-4 text-left"
+              :class="tab === 'ingest' ? 'nav-link-active' : ''"
+              @click="switchTab('ingest')"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-semibold">Ingest</div>
+                  <div class="mt-1 text-xs leading-6 text-[var(--muted)]">上传 md / tex / PDF 源文件</div>
+                </div>
+                <svg class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 16V4m0 0l-4 4m4-4l4 4m4 8.5v1.75A1.75 1.75 0 0118.25 20h-12.5A1.75 1.75 0 014 18.25V16.5" />
+                </svg>
+              </div>
+            </button>
+          </div>
+
+          <div class="mt-6 grid grid-cols-2 gap-3">
+            <button
+              class="metric-card metric-button rounded-[22px] p-4"
+              :class="tab === 'papers' ? 'metric-button-active' : ''"
+              @click="switchTab('papers')"
+            >
+              <div class="text-[11px] uppercase tracking-[0.18em] text-[var(--muted-soft)]">Papers</div>
+              <div class="mt-2 text-2xl font-semibold text-[var(--text)]" x-text="paperIds.length"></div>
+            </button>
+            <div class="metric-card rounded-[22px] p-4">
+              <div class="text-[11px] uppercase tracking-[0.18em] text-[var(--muted-soft)]">Mode</div>
+              <div class="mt-2 text-sm font-semibold text-[var(--text)]" x-text="currentTabLabel()"></div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+      <div class="min-w-0 flex-1">
+        <div class="workspace-panel flex flex-col min-h-[calc(100vh-1.5rem)] rounded-[34px] lg:min-h-[calc(100vh-2.5rem)]">
+          <!-- 模型状态横幅 -->
+          <div
+            x-show="modelStatus.state === 'loading' || modelStatus.state === 'error'"
+            class="flex items-center gap-3 border-b px-4 py-3 text-sm md:px-6 lg:px-8"
+            :class="modelStatus.state === 'error'
+              ? 'border-red-200/70 bg-red-50/80 text-red-800'
+              : 'border-amber-200/70 bg-amber-50/60 text-amber-800'"
+          >
+            <svg x-show="modelStatus.state === 'loading'" class="spinner h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <svg x-show="modelStatus.state === 'error'" class="h-4 w-4 flex-shrink-0 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+            <span x-show="modelStatus.state === 'loading'">正在加载模型，请稍候…</span>
+            <span x-show="modelStatus.state === 'error'">
+              <span class="font-semibold">模型加载失败：</span><span x-text="modelStatus.message"></span>
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-4 border-b border-[var(--line)] px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
+            <div>
+              <div class="section-kicker">Workspace</div>
+              <div class="display-font mt-2 text-[1.8rem] font-semibold leading-tight md:text-[2rem]" x-text="currentTabTitle()"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="toolbar-pill rounded-full px-3.5 py-2 text-xs font-medium" x-text="currentTabLabel()"></div>
+              <div class="toolbar-pill rounded-full px-3.5 py-2 text-xs font-medium" x-text="paperIds.length + ' papers indexed'"></div>
+              <div class="toolbar-pill rounded-full px-3.5 py-2 text-xs font-medium">Persistent Claude Code terminal</div>
+            </div>
+          </div>
+
+          <main class="flex flex-1 flex-col min-h-0 overflow-hidden px-4 pb-4 pt-5 md:px-6 md:pb-6 lg:px-8 lg:pb-8 lg:pt-7">
+
+            <!-- ═══════════════════════════════════════════════════════
+                 WORKBENCH TAB
+                 ═══════════════════════════════════════════════════════ -->
+            <template x-if="tab === 'workbench'">
+              <section class="flex min-h-0 flex-1">
+              <div class="h-full min-h-0 w-full px-4 md:px-6 lg:px-8">
+                <div class="workbench-grid h-full min-h-0 grid grid-cols-1 gap-6 xl:grid-cols-[240px_minmax(0,1fr)_360px]" :class="wb.terminalExpanded ? '2xl:grid-cols-[220px_minmax(0,1fr)_460px]' : ''">
+
+                  <aside class="soft-card rounded-[30px] p-4 md:p-5 flex min-h-0 flex-col gap-4 xl:h-full">
+                    <div>
+                      <div class="section-kicker">Draft Map</div>
+                      <div class="display-font mt-2 text-xl font-semibold">main.md</div>
+                      <div class="mt-2 text-xs text-[var(--muted-soft)]" x-text="currentHeadingTitle()"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                      <div class="metric-card rounded-[18px] px-3 py-3">
+                        <div class="text-[11px] uppercase tracking-[0.16em] text-[var(--muted-soft)]">Words</div>
+                        <div class="mt-1 text-lg font-semibold" x-text="wb.docWordCount"></div>
+                      </div>
+                      <div class="metric-card rounded-[18px] px-3 py-3">
+                        <div class="text-[11px] uppercase tracking-[0.16em] text-[var(--muted-soft)]">Lines</div>
+                        <div class="mt-1 text-lg font-semibold" x-text="wb.docLines.length"></div>
+                      </div>
+                    </div>
+
+                    <div class="rounded-[22px] border border-[var(--line)] bg-white/40 p-3">
+                      <div class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted-soft)]">Cursor</div>
+                      <div class="mt-2 text-sm text-[var(--text)]" x-text="wb.selectionLabel || ('L' + wb.cursorLine)"></div>
+                      <button
+                        class="mt-3 w-full rounded-full px-3 py-2 text-xs font-medium send-button"
+                        @click="sendSelectionToChat()"
+                      >发送当前位置给 Claude Code</button>
+                    </div>
+
+                    <div class="flex-1 min-h-0 rounded-[24px] border border-[var(--line)] bg-white/35 p-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted-soft)]">Outline</div>
+                        <div class="text-[11px] text-[var(--muted-soft)]" x-text="wb.docOutline.length ? (wb.docOutline.length + ' headings') : 'No headings'"></div>
+                      </div>
+                      <div class="mt-3 max-h-[420px] overflow-y-auto pr-1 space-y-1.5">
+                        <template x-if="!wb.docOutline.length">
+                          <div class="rounded-[18px] border border-dashed border-[var(--line)] px-3 py-4 text-xs leading-6 text-[var(--muted)]">
+                            用 Markdown 标题建立章节结构，例如 `# Introduction`、`## Method`。
+                          </div>
+                        </template>
+                        <template x-for="item in wb.docOutline" :key="item.id">
+                          <button
+                            class="outline-link w-full rounded-[16px] px-3 py-2 text-left text-sm"
+                            :class="wb.activeHeadingId === item.id ? 'outline-link-active' : ''"
+                            :style="`padding-left:${0.75 + (item.level - 1) * 0.8}rem`"
+                            @click="jumpToHeading(item)"
+                          >
+                            <div class="flex items-center justify-between gap-3">
+                              <span class="truncate" x-text="item.title"></span>
+                              <span class="text-[11px] text-[var(--muted-soft)]" x-text="'L' + item.line"></span>
+                            </div>
+                          </button>
+                        </template>
+                      </div>
+                    </div>
+                  </aside>
+
+                  <div class="soft-card rounded-[30px] p-5 md:p-6 flex min-h-0 flex-col xl:h-full">
+                    <div class="flex flex-col gap-3 border-b border-[var(--line)] pb-4 md:flex-row md:items-center md:justify-between">
+                      <div>
+                        <div class="section-kicker">Writing Surface</div>
+                        <div class="display-font mt-2 text-xl font-semibold">Draft Editor</div>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <div class="toolbar-pill rounded-full px-3.5 py-2 text-xs font-medium" x-text="'L' + wb.cursorLine"></div>
+                        <div class="toolbar-pill rounded-full px-3.5 py-2 text-xs font-medium" x-text="wb.docSaving ? 'Saving…' : formatSavedAt()"></div>
+                        <button class="control-pill rounded-full px-3 py-1.5 text-xs"
+                                :class="wb.docPreview ? 'control-pill-active' : ''"
+                                @click="wb.docPreview = !wb.docPreview"
+                                x-text="wb.docPreview ? 'Edit Mode' : 'Preview Mode'"></button>
+                        <button class="control-pill rounded-full px-3 py-1.5 text-xs" @click="saveDoc()">立即保存</button>
+                      </div>
+                    </div>
+
+                    <div class="mt-4 flex items-center gap-2 text-xs text-[var(--muted-soft)]">
+                      <span class="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[var(--accent-deep)]">当前章节：<span x-text="currentHeadingTitle()"></span></span>
+                      <span class="rounded-full bg-white/55 px-3 py-1">选区：<span x-text="wb.selectionText ? (wb.selectionText.length + ' chars') : 'none'"></span></span>
+                    </div>
+
+                    <div class="mt-4 flex-1 min-h-0 rounded-[26px] border border-[var(--line)] bg-white/48 overflow-hidden">
+                      <div x-show="!wb.docPreview" class="editor-surface h-full">
+                        <div class="editor-gutter" x-ref="lineScroll">
+                          <template x-for="line in lineNumberArray()" :key="'line-' + line">
+                            <button
+                              type="button"
+                              class="editor-line-number"
+                              :class="line === wb.cursorLine ? 'editor-line-number-active' : ''"
+                              @click="jumpToLine(line)"
+                              x-text="line"
+                            ></button>
+                          </template>
+                        </div>
+                        <div class="editor-pane">
+                          <textarea
+                            id="main-doc-textarea"
+                            class="editor-textarea"
+                            placeholder="Start writing here… (Markdown supported, auto-saved)"
+                            x-model="wb.docContent"
+                            @input="onDocInput()"
+                            @click="updateDocSelection()"
+                            @keyup="updateDocSelection()"
+                            @select="updateDocSelection()"
+                            @scroll="$refs.lineScroll.scrollTop = $event.target.scrollTop"
+                            @keydown.ctrl.s.prevent="saveDoc()"
+                            @keydown.meta.s.prevent="saveDoc()"
+                          ></textarea>
+                        </div>
+                      </div>
+                      <div x-show="wb.docPreview"
+                           x-cloak
+                           class="h-full overflow-y-auto answer-prose p-6"
+                           x-html="renderMarkdown(wb.docContent)"></div>
+                    </div>
+                  </div>
+
+                  <div class="soft-card rounded-[30px] p-5 md:p-6 flex min-h-0 flex-col xl:h-full">
+                    <div class="flex items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+                      <div>
+                        <div class="section-kicker">Claude Code</div>
+                        <div class="display-font mt-2 text-xl font-semibold">Assistant Console</div>
+                      </div>
+                      <button class="control-pill rounded-full px-3 py-1.5 text-xs" @click="toggleTerminalExpanded()" x-text="wb.terminalExpanded ? '收起终端' : '展开终端'"></button>
+                    </div>
+
+                    <div class="mt-4 rounded-[22px] border border-[var(--line)] bg-white/38 px-4 py-3 text-xs leading-6 text-[var(--muted)]">
+                      先在左侧定位章节或选区，再把上下文发给 Claude Code。这样人和终端共享同一段落坐标。
+                    </div>
+
+                    <div class="mt-4 rounded-[22px] border border-[var(--line)] bg-white/36 p-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted-soft)]">Runtime Status</div>
+                        <div class="text-[11px] text-[var(--muted-soft)]" x-show="terminalStatus && terminalStatus.error" x-text="terminalStatus.error"></div>
+                      </div>
+                      <div class="mt-3 grid grid-cols-1 gap-2">
+                        <template x-for="item in terminalStatusEntries()" :key="item.label">
+                          <div class="terminal-status-row rounded-[16px] px-3 py-2" :class="item.ok ? 'terminal-status-ok' : 'terminal-status-warn'">
+                            <div class="flex items-center justify-between gap-3">
+                              <div class="text-xs font-semibold" x-text="item.label"></div>
+                              <div class="text-[11px] uppercase tracking-[0.14em]" x-text="item.ok ? 'OK' : 'CHECK'"></div>
+                            </div>
+                            <div class="mt-1 text-[11px] leading-5 text-[var(--muted)] break-all" x-text="item.detail"></div>
+                          </div>
+                        </template>
+                      </div>
+                    </div>
+
+                    <div id="chat-messages"
+                         class="mt-4 flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
+                      <div x-show="wb.messages.length === 0"
+                           class="h-full flex flex-col items-center justify-center text-center px-4 py-8">
+                        <div class="display-font text-2xl text-[var(--accent)] mb-3">✦</div>
+                        <div class="text-sm text-[var(--muted)] leading-6 max-w-xs">先在草稿中选中段落，再发送给 Claude Code。</div>
+                      </div>
+
+                      <template x-for="msg in wb.messages" :key="msg.id">
+                        <div class="chat-row" :class="'chat-row--' + msg.role">
+                          <div class="chat-avatar" :class="msg.role === 'user' ? 'chat-avatar--user' : 'chat-avatar--assistant'">
+                            <span x-text="msg.role === 'user' ? '你' : '✦'"></span>
+                          </div>
+                          <div class="chat-body">
+                            <div class="chat-role" x-text="msg.role === 'user' ? 'You' : 'Claude Code'"></div>
+                            <div class="chat-content" :class="msg.role === 'user' ? 'chat-content--user' : 'chat-content--assistant'"
+                                 x-html="msg.role === 'user' ? _escHtml(msg.text) : renderAssistantMsg(msg)"></div>
+                          </div>
+                        </div>
+                      </template>
+
+                      <div x-show="wb.streaming" x-cloak class="chat-row chat-row--assistant">
+                        <div class="chat-avatar chat-avatar--assistant"><span>✦</span></div>
+                        <div class="chat-body">
+                          <div class="chat-role">Claude Code</div>
+                          <div class="chat-content chat-content--assistant">
+                            <span class="chat-cursor"></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="mt-4 flex-shrink-0">
+                      <div class="chat-composer">
+                        <textarea
+                          id="chat-input"
+                          class="chat-textarea"
+                          rows="1"
+                          placeholder="发送消息给 Claude Code…"
+                          x-model="wb.chatInput"
+                          @keydown.enter.prevent="if(!$event.shiftKey) chatSend()"
+                          @input="autoResizeTextarea($event)"
+                        ></textarea>
+                        <button
+                          class="chat-send-btn"
+                          @click="chatSend()"
+                          :disabled="!wb.chatInput.trim()"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                          </svg>
+                        </button>
+                      </div>
+                      <div class="mt-2 flex items-center justify-between gap-3 text-[11px] text-[var(--muted-soft)]">
+                        <span>Enter 发送 · Shift+Enter 换行</span>
+                        <button class="underline decoration-dotted underline-offset-4" @click="sendSelectionToChat()">插入当前选区上下文</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              </section>
+            </template>
+
+            <template x-if="tab === 'papers'">
+              <section>
+              <div class="px-4 md:px-6 lg:px-8">
+
+                <div class="soft-card rounded-[30px] p-5 md:p-6" x-show="paperIds.length">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div class="section-kicker">Indexed Papers</div>
+                      <div class="mt-2 text-xl font-semibold text-[var(--text)]">Workspace library</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <div class="toolbar-pill rounded-full px-3.5 py-2 text-xs font-medium" x-text="paperIds.length + ' papers'"></div>
+                      <div class="toolbar-pill rounded-full px-3.5 py-2 text-xs font-medium" x-text="filteredPaperIds().length + ' visible'"></div>
+                    </div>
+                  </div>
+
+                  <div class="mt-5 flex flex-col gap-4 border-b border-[var(--line)] pb-5 md:flex-row md:items-end md:justify-between">
+                    <div class="max-w-2xl">
+                      <div class="text-sm font-medium text-[var(--text)]">Compact library view</div>
+                      <p class="mt-2 text-sm leading-7 text-[var(--muted)]">
+                        查看所有已经加入向量检索库的文章。
+                      </p>
+                    </div>
+                    <label class="block w-full md:max-w-xs">
+                      <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-soft)]">Filter papers</span>
+                      <input
+                        class="input-base h-11 rounded-2xl px-4 text-sm"
+                        type="text"
+                        x-model.trim="papersFilter"
+                        placeholder="按 paper_id 筛选"
+                      />
+                    </label>
+                  </div>
+
+                  <div class="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    <template x-for="(pid, index) in filteredPaperIds()" :key="pid">
+                      <div class="rounded-[18px] border border-[var(--line)] bg-white/42 px-3 py-2.5 transition-colors duration-200 hover:border-[var(--line-strong)] hover:bg-white/68">
+                        <div class="flex items-center gap-2.5">
+                          <div class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent-deep)]" x-text="index + 1"></div>
+                          <div class="min-w-0 flex-1 font-mono text-xs leading-6 text-[var(--text)] truncate" :title="pid" x-text="pid"></div>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+
+                  <div class="mt-4 rounded-[24px] border border-dashed border-[var(--line)] bg-white/28 px-4 py-5 text-sm leading-7 text-[var(--muted)]" x-show="paperIds.length && !filteredPaperIds().length">
+                    当前筛选没有命中结果。可以尝试输入完整或部分 paper_id。
+                  </div>
+                </div>
+
+                <div class="rounded-[28px] border border-dashed border-[var(--line)] bg-white/32 px-5 py-8 text-sm leading-7 text-[var(--muted)]" x-show="!paperIds.length">
+                  还没有已索引论文。先切到 Ingest 上传 md / tex 源文件，完成后这里会展示对应的 paper_id。
+                </div>
+              </div>
+              </section>
+            </template>
+
+            <template x-if="tab === 'ingest'">
+              <section>
+              <div class="px-4 md:px-6 lg:px-8">
+
+                <div class="space-y-5">
+                  <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                    <div class="soft-card rounded-[30px] p-5 md:p-6">
+                      <div class="flex items-center justify-between gap-3">
+                        <div>
+                          <div class="section-kicker">Upload</div>
+                          <div class="mt-2 text-xl font-semibold">Drop MD / TEX here</div>
+                        </div>
+                        <button class="ghost-button rounded-full px-4 py-2 text-sm" @click="$refs.fileInput.click()">选择文件</button>
+                      </div>
+
+                      <div
+                        class="mt-5 rounded-[28px] border-2 border-dashed px-6 py-12 text-center transition-colors"
+                        :class="ing.dragging ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] bg-white/28'"
+                        @dragover.prevent="ing.dragging = true"
+                        @dragleave.prevent="ing.dragging = false"
+                        @drop.prevent="handleFileDrop($event)"
+                      >
+                        <input type="file" accept=".pdf,.md,.tex" class="hidden" x-ref="fileInput" @change="handleFileSelect($event)" />
+                        <svg class="mx-auto h-12 w-12 text-[var(--muted-soft)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <div class="mt-4 text-base font-semibold text-[var(--text)]">拖拽 MD / TEX 到这里</div>
+                        <div class="mt-2 text-sm text-[var(--muted)]">主路径推荐使用结构化文本源；PDF 仅作为兼容入口保留。</div>
+                        <div x-show="ing.file" class="mt-4 rounded-full border border-[var(--line)] bg-white/48 px-4 py-2 text-sm text-[var(--accent-deep)]">
+                          当前文件：<span x-text="ing.file && ing.file.name"></span>
+                          <span x-show="ingestFileType()"> · 类型：<span x-text="ingestFileType()"></span></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="soft-card rounded-[30px] p-5 md:p-6">
+                      <div class="section-kicker">Config</div>
+                      <div class="mt-4 space-y-4">
+                        <div>
+                          <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted-soft)]">Paper ID</label>
+                          <input
+                            class="input-base h-10 rounded-2xl px-3 text-sm"
+                            placeholder="例如：Attention_2017"
+                            x-model="ing.paper_id"
+                          />
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5">
+                          <label class="flex cursor-pointer items-center gap-2.5" x-show="ingestFileType() === 'pdf' || !ing.file">
+                            <input type="checkbox" class="sr-only" x-model="ing.multimodal" />
+                            <span class="control-pill flex h-10 items-center rounded-full px-4 text-sm" :class="ing.multimodal ? 'control-pill-active' : ''">多模态解析</span>
+                          </label>
+
+                          <label class="flex cursor-pointer items-center gap-2.5" x-show="ingestFileType() === 'pdf' || !ing.file">
+                            <input type="checkbox" class="sr-only" x-model="ing.use_caption_model" />
+                            <span class="control-pill flex h-10 items-center rounded-full px-4 text-sm" :class="ing.use_caption_model ? 'control-pill-active' : ''">Caption 增强</span>
+                          </label>
+
+                          <label class="flex cursor-pointer items-center gap-2.5">
+                            <input type="checkbox" class="sr-only" x-model="ing.overwrite" />
+                            <span class="control-pill flex h-10 items-center rounded-full px-4 text-sm" :class="ing.overwrite ? 'control-pill-active' : ''">清空重建索引</span>
+                          </label>
+                        </div>
+
+                        <div class="rounded-[22px] border border-[var(--line)] bg-white/45 px-4 py-3.5 text-sm" x-show="ingestFileType() === 'md' || ingestFileType() === 'tex'">
+                          <div class="font-medium text-[var(--text)]">结构化文本入库</div>
+                          <div class="mt-1 text-xs leading-6 text-[var(--muted)]">
+                            当前文件将走 `md/tex` 结构化解析链路，生成 `Paper / Section / ContentUnit` 以及兼容检索的文本块。
+                          </div>
+                        </div>
+
+                        <button
+                          class="send-button inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold"
+                          @click="startIngest"
+                          :disabled="ing.loading || !ing.file || !ing.paper_id.trim()"
+                        >
+                          <svg x-show="ing.loading" class="spinner h-4 w-4" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                          </svg>
+                          <span>开始入库</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="soft-card rounded-[30px] p-5 md:p-6" x-show="ing.loading || ing.events.length">
+                    <div class="section-kicker">Progress</div>
+                    <div class="mt-5 flex gap-2">
+                      <template x-for="n in [1, 2, 3, 4]" :key="n">
+                        <div class="flex-1">
+                          <div class="h-2 rounded-full transition-all duration-500"
+                            :class="ing.step_num >= n ? 'bg-[var(--accent)]' : 'bg-[rgba(111,100,88,0.16)]'"></div>
+                          <div class="mt-2 text-center text-xs text-[var(--muted)]" x-text="['解析', '分块', '向量化', '建索引'][n - 1]"></div>
+                        </div>
+                      </template>
+                    </div>
+
+                    <div class="log-area mt-5 h-52 overflow-y-auto rounded-[24px] border border-[var(--line)] bg-[rgba(43,36,29,0.94)] p-4 text-xs text-stone-200">
+                      <template x-for="(ev, i) in ing.events" :key="i">
+                        <div class="mb-1" :class="ev.type === 'error' ? 'text-red-300' : ev.type === 'done' ? 'text-emerald-300' : 'text-stone-200'" x-text="ev._log"></div>
+                      </template>
+                    </div>
+                  </div>
+
+                  <div class="soft-card rounded-[30px] p-5 md:p-6 fade-in" x-show="ing.result">
+                    <div class="section-kicker">Summary</div>
+                    <div class="mt-4 flex gap-3">
+                      <template x-for="[k, v] in Object.entries(ing.result || {}).filter(([,v]) => v !== null)" :key="k">
+                        <div class="metric-card flex-1 rounded-[22px] p-4 text-center">
+                          <div class="text-2xl font-semibold text-[var(--text)]" x-text="v"></div>
+                          <div class="mt-1 text-xs text-[var(--muted)]" x-text="{'pages':'页数','sections':'章节数','content_units':'内容单元','chunks':'文本块','ntotal':'索引总量（累计）','source_format':'源格式','text_chunks':'文本 chunk','figure_chunks':'图像 chunk','text_dim':'文本向量维度','image_dim':'图像向量维度','text_index_total':'文本索引总量（累计）','figures_indexed':'图像索引入库数'}[k] || k"></div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              </section>
+            </template>
+
+          </main>
+        </div>
+      </div>
+
+      <!-- ── /workspace ──────────────────────────────────────────────── -->
+    </div>
+  </div>
+
+  <!-- ── Debug Panel (fixed overlay，不影响主内容布局) ──────────────── -->
+  <div
+    x-show="debugMode"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0 translate-x-4"
+    x-transition:enter-end="opacity-100 translate-x-0"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100 translate-x-0"
+    x-transition:leave-end="opacity-0 translate-x-4"
+    class="debug-drawer fixed right-4 top-4 z-50 flex flex-col rounded-[26px] overflow-hidden transition-[width] duration-200"
+    style="height: calc(100vh - 2rem);"
+    :class="debugCollapsed ? 'w-[44px]' : 'w-[420px]'"
+  >
+        <!-- ── 折叠条（collapsed strip）── -->
+        <div
+          x-show="debugCollapsed"
+          class="flex h-full cursor-pointer flex-col items-center gap-3 py-5"
+          @click="debugCollapsed = false"
+          title="展开 Debug Console"
+        >
+          <svg class="h-4 w-4 flex-shrink-0 text-[#c47d55]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3M3.75 21h16.5a1.5 1.5 0 001.5-1.5V5.25a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v14.25a1.5 1.5 0 001.5 1.5z" />
+          </svg>
+          <div class="flex-1 flex items-center">
+            <span class="text-[10px] font-bold uppercase tracking-[0.25em] text-[#8a7a6a]"
+              style="writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg)">Debug</span>
+          </div>
+          <div x-show="debugEvents.length > 0"
+            class="flex h-5 w-5 items-center justify-center rounded-full bg-[#c47d55]/20 text-[10px] font-bold text-[#c47d55]"
+            x-text="debugEvents.length > 9 ? '9+' : debugEvents.length"
+          ></div>
+        </div>
+
+        <!-- ── 展开面板（expanded panel）── -->
+        <div x-show="!debugCollapsed" class="flex h-full flex-col overflow-hidden">
+
+          <!-- Header -->
+          <div class="flex flex-shrink-0 items-center justify-between border-b border-black/8 px-4 py-3.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <svg class="h-3.5 w-3.5 flex-shrink-0 text-[#c47d55]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3M3.75 21h16.5a1.5 1.5 0 001.5-1.5V5.25a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v14.25a1.5 1.5 0 001.5 1.5z" />
+              </svg>
+              <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#6a5a4a]">Debug Console</span>
+              <span class="rounded-full bg-black/6 px-2 py-0.5 text-[10px] text-[#8a7a6a]" x-text="currentTabLabel()"></span>
+            </div>
+            <div class="flex flex-shrink-0 items-center gap-1.5">
+              <button
+                x-show="debugEvents.length > 0"
+                class="rounded-lg border border-black/8 bg-black/5 px-2.5 py-1 text-[10px] text-[#8a7a6a] transition hover:bg-black/8 hover:text-[#5a4a3a]"
+                @click="debugEvents = []"
+              >Clear</button>
+              <!-- X = 折叠 -->
+              <button
+                class="rounded-lg border border-black/8 bg-black/5 p-1.5 text-[#8a7a6a] transition hover:bg-black/8 hover:text-[#5a4a3a]"
+                @click="debugCollapsed = true"
+                title="折叠"
+              >
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Empty state -->
+          <div x-show="debugEvents.length === 0" class="flex flex-1 flex-col items-center justify-center px-7 py-10 text-center">
+            <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-black/5">
+              <svg class="h-5 w-5 text-[#b0a090]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3M3.75 21h16.5a1.5 1.5 0 001.5-1.5V5.25a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v14.25a1.5 1.5 0 001.5 1.5z" />
+              </svg>
+            </div>
+            <div class="text-sm font-semibold text-[#5a4a3a]">等待第一次查询…</div>
+            <p class="mt-2 text-xs leading-6 text-[#8a7a6a]">运行 Query / Decompose / Agent 后，LLM prompt、原始输出、检索分数等信息将实时出现在这里。</p>
+            <div class="mt-5 w-full space-y-2 text-left opacity-30">
+              <div class="h-5 w-full rounded-lg bg-black/5"></div>
+              <div class="h-5 w-4/5 rounded-lg bg-black/5"></div>
+              <div class="h-5 w-3/5 rounded-lg bg-black/5"></div>
+            </div>
+          </div>
+
+          <!-- Events list -->
+          <div x-show="debugEvents.length > 0" class="flex-1 overflow-y-auto px-3 py-3 space-y-2">
+            <template x-for="(ev, i) in debugEvents" :key="i">
+              <div class="debug-event-card rounded-[14px] border border-black/8 overflow-hidden" x-data="{ open: ev._defaultOpen ?? false }">
+                <button
+                  class="flex w-full items-center gap-2 px-3.5 py-2.5 text-left transition hover:bg-black/5"
+                  @click="open = !open"
+                >
+                  <span
+                    class="flex-shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                    :class="{
+                      'bg-blue-100 text-blue-700': ev.type === 'debug_llm',
+                      'bg-purple-100 text-purple-700': ev.type === 'plan',
+                      'bg-emerald-100 text-emerald-700': ev.type === 'retrieval',
+                      'bg-amber-100 text-amber-700': ev.type === 'answer_prompt',
+                      'bg-black/6 text-[#7a6a5a]': !['debug_llm','plan','retrieval','answer_prompt'].includes(ev.type),
+                    }"
+                    x-text="ev.type"
+                  ></span>
+                  <span class="flex-1 truncate text-xs text-[#6a5a4a]" x-text="ev.label || ev.call_id || ''"></span>
+                  <span class="flex-shrink-0 font-mono text-[10px] text-[#b0a898]" x-text="ev._ts || ''"></span>
+                  <svg class="h-3 w-3 flex-shrink-0 text-[#c0b8b0] transition-transform duration-150" :class="open ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                <div x-show="open" x-transition.opacity.duration.100ms class="border-t border-black/8 px-3.5 py-3 space-y-2.5">
+                  <!-- debug_llm / answer_prompt: messages + raw output -->
+                  <template x-if="ev.type === 'debug_llm' || ev.type === 'answer_prompt'">
+                    <div class="space-y-2.5">
+                      <template x-for="(msg, mi) in (ev.prompt || [])" :key="mi">
+                        <div x-data="{ msgOpen: msg.role === 'user' }">
+                          <button class="flex w-full items-center gap-2 text-left" @click="msgOpen = !msgOpen">
+                            <span
+                              class="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                              :class="msg.role === 'system' ? 'bg-slate-200 text-slate-600' : 'bg-sky-100 text-sky-700'"
+                              x-text="msg.role"
+                            ></span>
+                            <span class="flex-1 truncate font-mono text-[10px] text-[#8a7a6a]"
+                              x-text="String(msg.content || '').slice(0, 55) + (String(msg.content || '').length > 55 ? '…' : '')"
+                            ></span>
+                            <svg class="h-3 w-3 flex-shrink-0 text-[#c0b8b0] transition-transform" :class="msgOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </button>
+                          <div x-show="msgOpen" class="mt-1.5 max-h-44 overflow-y-auto rounded-xl bg-black/5 p-3 font-mono text-[11px] leading-5 text-[#3a2a1a] whitespace-pre-wrap" x-text="msg.content"></div>
+                        </div>
+                      </template>
+                      <div x-show="ev.raw_output">
+                        <div class="mb-1 text-[10px] font-bold uppercase tracking-wide text-[#8a7a6a]">Raw Output</div>
+                        <div class="max-h-32 overflow-y-auto rounded-xl bg-black/5 p-3 font-mono text-[11px] leading-5 text-[#1a5a1a] whitespace-pre-wrap" x-text="ev.raw_output"></div>
+                      </div>
+                    </div>
+                  </template>
+                  <!-- other events: JSON dump -->
+                  <template x-if="ev.type !== 'debug_llm' && ev.type !== 'answer_prompt'">
+                    <div class="max-h-44 overflow-y-auto rounded-xl bg-black/5 p-3 font-mono text-[11px] leading-5 text-[#3a2a1a] whitespace-pre-wrap"
+                      x-text="JSON.stringify(ev._data ?? {}, null, 2)"
+                    ></div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <!-- Footer：退出 Debug -->
+          <div class="flex flex-shrink-0 items-center justify-between border-t border-black/8 px-4 py-3">
+            <span class="font-mono text-[10px] text-[#b0a898]" x-text="debugEvents.length + ' events'"></span>
+            <button
+              class="rounded-xl border border-[#c47d55]/30 bg-[#c47d55]/8 px-3 py-1.5 text-[11px] font-semibold text-[#c47d55]/70 transition hover:border-[#c47d55]/60 hover:bg-[#c47d55]/15 hover:text-[#c47d55]"
+              @click="debugMode = false"
+            >退出 Debug</button>
+          </div>
+
+        </div>
+      </div>
+  <!-- ── /Debug Panel ──────────────────────────────────────────────── -->
+
+  <div
+    class="modal-backdrop flex items-center justify-center p-3 md:p-6"
+    x-show="resultModal.open"
+    x-transition.opacity.duration.180ms
+    @click.self="closeResultModal()"
+  >
+    <div class="modal-panel w-full max-w-4xl rounded-[30px] p-5 md:p-6">
+      <div class="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-4">
+        <div class="min-w-0">
+          <div class="section-kicker" x-text="resultModal.title || 'Result Detail'"></div>
+          <div class="mt-2 text-xl font-semibold text-[var(--text)]" x-text="resultModal.result && (resultModal.result.paper_id || 'unknown paper')"></div>
+          <div class="mt-2 flex flex-wrap gap-2 text-xs text-[var(--muted)]" x-show="resultModal.result">
+            <span class="toolbar-pill rounded-full px-3 py-1.5" x-show="resultModal.rank">rank <span x-text="resultModal.rank"></span></span>
+            <span class="toolbar-pill rounded-full px-3 py-1.5" x-show="resultModal.result && resultModal.result.modality" x-text="resultModal.result && resultModal.result.modality"></span>
+            <span class="toolbar-pill rounded-full px-3 py-1.5" x-show="resultModal.result && resultModal.result.page">p. <span x-text="resultModal.result && resultModal.result.page"></span></span>
+            <span
+              class="toolbar-pill rounded-full px-3 py-1.5"
+              x-show="primaryResultScore(resultModal.result) != null"
+              x-text="primaryResultScoreLabel(resultModal.result) + ' ' + formatScore(primaryResultScore(resultModal.result), 4)"
+            ></span>
+          </div>
+        </div>
+        <button class="ghost-button flex h-10 w-10 items-center justify-center rounded-full" @click="closeResultModal()" aria-label="关闭详情">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-5 max-h-[70vh] overflow-y-auto pr-1">
+        <div x-show="resultModal.result && resultModal.result.source_query" class="mb-4 rounded-[22px] border border-[rgba(197,109,71,0.18)] bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--accent-deep)]">
+          <span class="font-semibold">sub-query:</span>
+          <span x-text="resultModal.result && resultModal.result.source_query"></span>
+        </div>
+
+        <div x-show="resultModal.result && resultModal.result.focused_summary" class="mb-4 rounded-[22px] border border-[var(--line)] bg-white/52 px-4 py-3 text-sm italic leading-7 text-[var(--muted)]" x-text="resultModal.result && resultModal.result.focused_summary"></div>
+
+        <!-- equation 渲染成功 -->
+        <div class="rounded-[24px] border border-[var(--line)] bg-white/58 px-4 py-4 text-sm leading-relaxed text-[var(--text)]"
+             x-show="resultModal.renderedHtml"
+             x-html="resultModal.renderedHtml || ''"></div>
+        <!-- equation 渲染失败：提示 + 原始字符串 -->
+        <div x-show="resultModal.renderFailed" class="space-y-3">
+          <div class="flex items-center gap-2 rounded-[16px] border border-[rgba(197,109,71,0.22)] bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--accent-deep)]">
+            <svg class="h-3.5 w-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+            LaTeX 渲染失败，以下为原始内容
+          </div>
+          <div class="rounded-[24px] border border-[var(--line)] bg-white/58 px-4 py-4 text-sm leading-8 text-[var(--text)] whitespace-pre-wrap font-mono"
+               x-text="resultModal.result && (resultModal.result.content || resultModal.result.caption || '')"></div>
+        </div>
+        <!-- 普通文本 / 未尝试渲染 -->
+        <div class="rounded-[24px] border border-[var(--line)] bg-white/58 px-4 py-4 text-sm leading-8 text-[var(--text)] whitespace-pre-wrap"
+             x-show="!resultModal.renderedHtml && !resultModal.renderFailed"
+             x-text="resultModal.result && (resultModal.result.content || resultModal.result.caption || '暂无完整内容')"></div>
+
+        <div class="mt-4 flex flex-wrap gap-2" x-show="resultModal.result && resultModal.result.hit_paths && resultModal.result.hit_paths.length">
+          <template x-for="hp in (resultModal.result && resultModal.result.hit_paths || [])" :key="hp">
+            <span class="rounded-full border border-[var(--line)] bg-white/45 px-2.5 py-1 text-xs text-[var(--muted)]" x-text="hp"></span>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="modal-backdrop flex items-center justify-center p-3 md:p-6"
+    x-show="imageModal.open"
+    x-transition.opacity.duration.180ms
+    @click.self="closeImageModal()"
+  >
+    <div class="modal-panel flex h-[min(92vh,920px)] w-full max-w-6xl flex-col overflow-hidden rounded-[32px]">
+      <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] px-5 py-4 md:px-6">
+        <div class="min-w-0">
+          <div class="section-kicker" x-text="imageModal.title || 'Image Viewer'"></div>
+          <div class="mt-2 text-lg font-semibold text-[var(--text)]" x-text="imageModal.image && (imageModal.image.paper_id || 'unknown paper')"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="ghost-button rounded-full px-3 py-2 text-sm font-medium" @click="zoomImage(-0.25)">缩小</button>
+          <button class="ghost-button rounded-full px-3 py-2 text-sm font-medium" @click="resetImageZoom()">重置</button>
+          <button class="ghost-button rounded-full px-3 py-2 text-sm font-medium" @click="zoomImage(0.25)">放大</button>
+          <button class="ghost-button flex h-10 w-10 items-center justify-center rounded-full" @click="closeImageModal()" aria-label="关闭图片查看器">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1.4fr)_340px]">
+        <div class="viewer-stage flex min-h-[340px] items-center justify-center overflow-auto p-4 md:p-6" @wheel.prevent="zoomImage($event.deltaY < 0 ? 0.1 : -0.1)">
+          <img
+            x-show="imageModal.image && imageModal.image.image_url"
+            :src="imageModal.image && imageModal.image.image_url"
+            :alt="(imageModal.image && imageModal.image.paper_id ? imageModal.image.paper_id : 'paper') + ' figure preview'"
+            class="viewer-image max-h-full max-w-full object-contain shadow-2xl"
+            :style="'transform: scale(' + imageModal.zoom + ');'"
+            loading="lazy"
+            @dblclick="toggleImageZoom()"
+          />
+        </div>
+
+        <div class="overflow-y-auto border-t border-[var(--line)] bg-white/55 p-5 md:border-l md:border-t-0 md:p-6">
+          <div class="section-kicker">Image Meta</div>
+          <div class="mt-4 flex flex-wrap gap-2 text-xs text-[var(--muted)]" x-show="imageModal.image">
+            <span class="toolbar-pill rounded-full px-3 py-1.5" x-show="imageModal.index != null">#<span x-text="(imageModal.index || 0) + 1"></span></span>
+            <span class="toolbar-pill rounded-full px-3 py-1.5" x-show="imageModal.image && imageModal.image.page">p. <span x-text="imageModal.image && imageModal.image.page"></span></span>
+            <span class="toolbar-pill rounded-full px-3 py-1.5" x-show="imageModal.image && imageModal.image.score != null" x-text="'score ' + formatScore(imageModal.image && imageModal.image.score, 3)"></span>
+            <span class="toolbar-pill rounded-full px-3 py-1.5" x-text="'zoom ' + Math.round(imageModal.zoom * 100) + '%'"></span>
+          </div>
+
+          <div class="mt-5 rounded-[24px] border border-[var(--line)] bg-white/60 px-4 py-4 text-sm leading-7 text-[var(--text)]">
+            <div class="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-soft)]">Caption</div>
+            <div class="mt-3 whitespace-pre-wrap" x-text="imageModal.image && (imageModal.image.caption || imageModal.image.content || '暂无说明')"></div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap gap-2" x-show="imageModal.image && imageModal.image.hit_paths && imageModal.image.hit_paths.length">
+            <template x-for="hp in (imageModal.image && imageModal.image.hit_paths || [])" :key="hp">
+              <span class="rounded-full border border-[var(--line)] bg-white/45 px-2.5 py-1 text-xs text-[var(--muted)]" x-text="hp"></span>
+            </template>
+          </div>
+
+          <div class="mt-5 text-xs leading-6 text-[var(--muted)]">
+            鼠标滚轮可缩放，双击图片可在 100% 与 200% 之间切换。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

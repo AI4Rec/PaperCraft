@@ -1,0 +1,33 @@
+name: papercraft-gpu
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pytorch>=2.0
+  - torchvision
+  - torchaudio
+  - pytorch-cuda=12.1
+  - faiss-gpu
+  - sentence-transformers
+  - numpy<2
+  - pyyaml
+  - pip
+  - pip:
+      - docling
+      - pdfplumber
+      - pypdfium2
+      - pymupdf
+      - PyPDF2
+      - transformers
+      - accelerate
+      - peft
+      - Pillow
+      - pandas
+      - opencv-python-headless
+      - fastapi
+      - uvicorn
+      - python-multipart
+      - mcp

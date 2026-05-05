@@ -1,0 +1,25 @@
+.DS_Store
+**/__pycache__
+
+database/
+
+/models
+
+# Workspace data (contains user content, evidence, sessions)
+.papercraft/
+.tmp_workspace/
+
+# experiments asset
+demo_*.faiss
+demo_*.json
+report/**/database/
+ablation_output/
+evaluation/testset
+tmp/
+.ai_docs/plan
+.codex/skills/ui-ux-pro-max
+
+
+# secret
+.env
+.env.*
